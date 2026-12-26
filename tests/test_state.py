@@ -41,6 +41,36 @@ def test_a_follow_scroll_starts_at_the_bottom_and_follows_while_there():
     assert state.follow("chat", -95.0, -120.0) == -120.0  # follows again
 
 
+def test_a_follow_scroll_at_the_bottom_stays_there_when_its_content_shrinks():
+    state = UiState()
+    state.follow("chat", 0.0, -404.0)
+    assert state.follow("chat", -133.0, -134.0) == -134.0  # raygui has moved the offset to the new bottom
+
+
+def test_a_follow_scroll_still_follows_when_its_content_shrinks_then_grows():
+    state = UiState()
+    state.follow("chat", 0.0, -404.0)
+    offset = state.follow("chat", -133.0, -134.0)
+    assert state.follow("chat", offset, -300.0) == -300.0
+
+
+def test_a_follow_scroll_follows_content_whose_height_is_not_whole():
+    state = UiState()
+    state.follow("chat", 0.0, -404.0)
+    # raygui stops at -251.6 and cuts it to -251
+    assert state.follow("chat", -251.0, -252.6) == -252.6  # shrank
+    assert state.follow("chat", -251.0, -252.6) == -252.6  # unchanged
+    assert state.follow("chat", -251.0, -533.1) == -533.1  # grew
+
+
+def test_a_follow_scroll_leaves_a_user_who_scrolled_up_there_when_its_content_shrinks_or_grows():
+    state = UiState()
+    state.follow("chat", 0.0, -404.0)
+    assert state.follow("chat", -50.0, -404.0) == -50.0  # the user scrolled up
+    assert state.follow("chat", -50.0, -134.0) == -50.0  # shrank, the bottom still below them
+    assert state.follow("chat", -50.0, -500.0) == -50.0  # grew
+
+
 def test_a_follow_scroll_forgets_its_bottom_when_it_leaves_the_tree():
     state = UiState()
     state.follow("chat", 0.0, -40.0)

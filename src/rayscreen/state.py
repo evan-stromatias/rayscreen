@@ -18,7 +18,9 @@ from rayscreen.geometry import Rect
 from rayscreen.specs import DRAG_START, SMALL, Menu, Node, Split, TextBox, walk
 
 BUFFER = 512  # bytes a text box holds
-FOLLOW_SLACK = 1.0  # pixels above its bottom a follow scroll still counts as at the bottom
+# Pixels above its bottom a follow scroll still counts as at the bottom: raygui stops an offset one pixel short of it,
+# and cuts it to a whole pixel, which takes up to one more when the content's height is not whole.
+FOLLOW_SLACK = 2.0
 
 
 @dataclass(slots=True)
@@ -187,7 +189,10 @@ class UiState:
 
     def follow(self, scroll_id: str, offset: float, bottom: float) -> float:
         """A follow scroll's offset this frame, given the one it has (`offset`) and its lowest (`bottom`, at most 0):
-        the bottom if it was at the bottom last frame (or on its first frame), else `offset` as the user left it."""
+        the bottom if it was at the bottom last frame (or on its first frame), else `offset` as the user left it.
+
+        - Content that got shorter has a higher bottom than last frame's, and raygui has already moved `offset` up to
+          it. That is not the user scrolling up, so being at either bottom counts."""
         last = self._bottoms.get(scroll_id)
         self._bottoms[scroll_id] = bottom
-        return bottom if last is None or offset <= last + FOLLOW_SLACK else offset
+        return bottom if last is None or offset <= max(last, bottom) + FOLLOW_SLACK else offset
