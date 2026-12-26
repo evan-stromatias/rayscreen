@@ -1,3 +1,8 @@
+2026-12-26, 0.48.1:
+  - a follow scroll keeps following when its content shrinks
+  - fix: `Scroll(follow=True)` at the bottom stays there when its content gets shorter, instead of taking raygui's clamped offset for the user scrolling up
+  - fix: it also keeps following content whose height is not a whole number of pixels (`FOLLOW_SLACK` is now 2)
+
 2026-11-14, 0.48.0:
   - an open dropdown list that follows the text_scale
   - A dropdown's open list now grows with the `text_scale` its button is drawn under: rows as tall as the button, choices and the "..." row at its text size
