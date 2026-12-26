@@ -475,8 +475,8 @@ class Scroll:
     """Scrolls one child (usually a `Column`) whose content is taller than the space it gets. Give
     it a `weight` in a `Column`, or it takes its content's full height and never scrolls. `pad` keeps
     the content off the border (left, right, and at the content's top and bottom). A `follow` scroll
-    stays at the bottom while its content grows (a chat's), unless the user has scrolled up; scrolled
-    back to the bottom, it follows again."""
+    stays at the bottom while its content grows (a chat's) or shrinks, unless the user has scrolled up;
+    scrolled back to the bottom, it follows again."""
 
     id: str  # the scroll offset hangs off this id
     child: Node
