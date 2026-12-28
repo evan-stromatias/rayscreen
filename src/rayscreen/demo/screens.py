@@ -48,6 +48,7 @@ from rayscreen.specs import (
     Span,
     Split,
     Swatch,
+    Tab,
     Table,
     Text,
     TextBox,
@@ -146,6 +147,7 @@ SCENE_GROUPS: tuple[tuple[str, tuple[tuple[str, str], ...]], ...] = (
             ("gallery", "Split, validation errors, grid, rich text & bars"),
             ("drag", "Pack grid drag-and-drop & drop onto world"),
             ("drag-held", "Active drag ghost held under cursor"),
+            ("tabs", "Tabs with pictures, one to drop a thing on"),
             ("chat", "Follow scroll & submit TextBox"),
             ("keyboard", "On-screen keyboard for a pad, from a TextBox"),
             ("keyboard-large", "The keyboard and its form at a TV's text scale"),
@@ -193,6 +195,8 @@ def open_scene(manager: ScreenManager, scene: str) -> None:
             files.open_load_window()
         elif scene == "files-save":
             files.open_save_window()
+    elif scene == "tabs":
+        manager.push(TabsScreen(manager))
     elif scene in ("drag", "drag-held"):
         manager.push(DragScreen(manager, held=scene == "drag-held"))
     else:
@@ -864,6 +868,47 @@ class DragScreen(Screen):
 
     def unload(self) -> None:
         for texture in self.textures.values():
+            rl.unload_texture(texture)
+
+
+class TabsScreen(Screen):
+    """A row of tabs over the page they choose, each with a picture, a note and a detail; the marked one is the one whose
+    turn it is. The thing on the page can be dragged onto another tab."""
+
+    PEOPLE = (("Mira the Cartographer", "Anna", "5/5 HP"), ("Bram", "Ben", "3/4 HP"), ("Old Whitaker", "Dora", "away"))
+
+    def __init__(self, manager: ScreenManager) -> None:
+        self.manager = manager
+        self.textures = [pattern(64, 80 * i) for i in range(4)]
+        self.open_tab, self.holder = 0, 0
+        super().__init__("tabs", Fill(), margin=2 * PAD)
+        self.set_root(self._tree())
+
+    def _tree(self) -> Column:
+        tabs = [
+            Tab(f"tab.{i}", name, player, detail, active=i == self.open_tab, marked=i == 0, muted=i == 2,
+                tone="error" if i == 1 else "muted", picture=self.textures[i], picture_size=(24, 24), drop=True)
+            for i, (name, player, detail) in enumerate(self.PEOPLE)
+        ]
+        held = self.holder == self.open_tab
+        thing = Picture("thing", self.textures[3] if held else None, (64, 64), drag="lamp" if held else None,
+                        framed=True, caption="" if held else "Nothing", height=64, width=64)
+        page = Panel(Column(children=[Label("page", self.PEOPLE[self.open_tab][0], size=32, height=40), Row(children=[thing, Fill()])]), fill=True)
+        simple = Row(children=[Tab(f"plain.{name}", name, active=name == "Answer") for name in ("Answer", "Request", "Setup")])
+        return Column(children=[Column(children=[Row(children=tabs, gap=0), page], gap=0), Fill(), simple])
+
+    def handle(self, event: Event) -> bool:
+        if event.widget.startswith("tab."):
+            self.open_tab = int(event.widget.removeprefix("tab."))
+        elif isinstance(event.value, Drop) and event.value.target is not None:
+            self.holder = int(event.value.target.removeprefix("tab."))
+        else:
+            return False
+        self.set_root(self._tree())
+        return True
+
+    def unload(self) -> None:
+        for texture in self.textures:
             rl.unload_texture(texture)
 
 

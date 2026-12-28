@@ -150,6 +150,39 @@ class Toggle:
 
 
 @dataclass(slots=True)
+class Tab:
+    """One of a row of tabs over the page they choose: put several in a `Row`, which they share evenly, the `active` one
+    joined to the page below. A click emits an event (value True); the app opens the page and rebuilds the tree, since
+    which tab is open is the app's to know.
+
+    - Its `text` may have a muted `note` under it, on the left, and a `detail` at the right of the same line, in `tone` (a
+      second line: who plays a character, and its hit points). What does not fit is cut short with "…".
+    - A `picture` is drawn at its left, `picture_size` large and centred: a texture of the app's, as a `Picture`'s, and
+      `flipped` as one. The text leaves room for it.
+    - A `muted` tab has its text in the muted tone (its page is done with), and a `marked` one a bar in the theme's accent
+      along its top (the one whose turn it is), whether or not it is open.
+    - With `drop`, a dragged picture can be let go on it: the drag's event names the tab as its target (`screen.Drop`).
+    - Its default `height` fits its lines, and grows with the `text_scale`."""
+
+    id: str
+    text: str
+    note: str = ""
+    detail: str = ""
+    active: bool = False
+    marked: bool = False
+    muted: bool = False
+    tone: Tone = "muted"
+    picture: object = None
+    picture_size: tuple[float, float] = (float(ICON), float(ICON))
+    flipped: bool = False
+    drop: bool = False
+    tooltip: Tooltip | None = None
+    height: float | None = None
+    weight: float = 1.0
+    rect: Rect = field(default=Rect(0, 0, 0, 0), init=False, repr=False)
+
+
+@dataclass(slots=True)
 class CheckBox:
     """A box with a label; emits the new `checked`. One that is not `enabled` is greyed and cannot be
     changed. Its box (`CHECK`), its text and its default height (`ROW` when None) grow with the `text_scale`."""
@@ -487,7 +520,7 @@ class Scroll:
 
 
 type Node = (
-    Label | Text | Button | Toggle | CheckBox | Slider | TextBox | Dropdown | Progress | ListView | Picture | Swatch | Separator | Fill
+    Label | Text | Button | Toggle | Tab | CheckBox | Slider | TextBox | Dropdown | Progress | ListView | Picture | Swatch | Separator | Fill
     | Column | Row | Grid | Table
     | Split | Board
     | Panel | Scroll

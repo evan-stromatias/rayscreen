@@ -210,6 +210,10 @@ Call custom drawing before `frame()` to place it behind the UI. rayscreen then d
 
 A `Picture` can also display an application-owned raylib texture or render texture inside the widget tree. Texture storage and lifetime remain the application's responsibility. Its `badge` writes a short text such as a stack's count in the bottom right corner over the texture; the badge follows the texture through a drag and dims with it under a modal.
 
+### Tabs
+
+A `Tab` is one of a `Row` of tabs over the page they choose. It has a `text`, and optionally a muted `note` and a `detail` on a second line and a `picture` at its left; `active` joins it to the page below, `marked` puts a bar in the accent colour along its top, and `muted` greys its text. Clicking one emits an event, and the application opens the page. With `drop`, a dragged `Picture` can be let go on it, and the drag's `Drop` names the tab as its target.
+
 ### State and themes
 
 `UiState` stores cross-frame interaction state by widget ID: active text editing, open dropdowns and menus, scroll offsets, split positions, drag state, and tooltip tracking.
