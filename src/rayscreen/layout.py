@@ -44,6 +44,7 @@ from rayscreen.specs import (
     Span,
     Split,
     Swatch,
+    Tab,
     Table,
     Text,
     TextBox,
@@ -110,7 +111,20 @@ def leaf_height(node: Node, scale: float) -> float:
     height = getattr(node, "height", None)
     if height is not None:
         return height
+    if isinstance(node, Tab) and (node.note or node.detail):
+        return 2 * (scaled(TEXT, scale) + 4) + 2 * GAP
     return ROW * widget_scale(node, scale)
+
+
+def shortened(text: str, width: float, size: int, measure_text: MeasureText) -> str:
+    """`text` with its end given up to "…" until it fits `width` (all of it while it fits): a name reads from its start."""
+    if measure_text(text, size) <= width:
+        return text
+    for end in range(len(text) - 1, 0, -1):
+        shown = text[:end].rstrip() + "…"
+        if measure_text(shown, size) <= width:
+            return shown
+    return "…"
 
 
 def elided(text: str, width: float, size: int, measure_text: MeasureText) -> str:
@@ -275,7 +289,7 @@ def measure(node: Node, width: float, measure_text: MeasureText, scale: float = 
         case Label(wrap=True):
             size = text_size(node, scale)
             return max(1, len(wrap_text(node.text, width, size, measure_text))) * (size + 4)
-        case Label() | Button() | Toggle() | CheckBox() | Slider() | TextBox() | Dropdown() | Progress() | ListView() | Picture() | Swatch():
+        case Label() | Button() | Toggle() | Tab() | CheckBox() | Slider() | TextBox() | Dropdown() | Progress() | ListView() | Picture() | Swatch():
             return leaf_height(node, scale)
         case Separator():
             return node.height

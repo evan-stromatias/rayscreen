@@ -36,6 +36,7 @@ from rayscreen.layout import (
     popup_row,
     scale_in,
     scaled,
+    shortened,
     split_bar,
     split_ratio,
     text_lines,
@@ -77,6 +78,7 @@ from rayscreen.specs import (
     Slider,
     Split,
     Swatch,
+    Tab,
     Table,
     Text,
     TextBox,
@@ -214,6 +216,8 @@ def _navigate(manager: ScreenManager, screen: Screen, theme: Theme, nav: Nav, ev
         elif isinstance(focused, Toggle):
             focused.active = not focused.active
             events.append(Event(screen.id, focused.id, focused.active))
+        elif isinstance(focused, Tab):
+            events.append(Event(screen.id, focused.id, True))
         elif isinstance(focused, CheckBox):
             focused.checked = not focused.checked
             events.append(Event(screen.id, focused.id, focused.checked))
@@ -455,7 +459,7 @@ def _drop_under(node: Node, state: UiState, mouse: tuple[float, float], oy: floa
     """The `drop` picture of the tree under `mouse`: its rect moved by the scrolls it is in (`oy`), and inside their
     views (`clip`), as the drawer draws it."""
     match node:
-        case Picture(drop=True):
+        case Picture(drop=True) | Tab(drop=True):
             rect = Rect(node.rect.x, node.rect.y + oy, node.rect.width, node.rect.height)
             return node.id if rect.contains(*mouse) and (clip is None or clip.contains(*mouse)) else None
         case Scroll():
@@ -677,7 +681,7 @@ def _drag_zone(window: Window, rect: rl.Rectangle) -> rl.Rectangle:
     return rl.Rectangle(rect.x, rect.y, rect.width - exclusion, WINDOW_TITLE)
 
 
-_INTERACTIVE = (Button, CheckBox, Dropdown, ListView, Slider, TextBox, Toggle)
+_INTERACTIVE = (Button, CheckBox, Dropdown, ListView, Slider, Tab, TextBox, Toggle)
 
 
 def _takes_mouse(node: Node, mouse: rl.Vector2) -> bool:
@@ -1011,6 +1015,8 @@ class _Drawer:
                 self._button(node, rect)
             case Toggle():
                 self._toggle(node, rect)
+            case Tab():
+                self._tab(node, rect)
             case CheckBox():
                 self._check_box(node, rect)
             case Slider():
@@ -1132,6 +1138,58 @@ class _Drawer:
             if spec.enabled and value[0] != spec.active:
                 spec.active = value[0]
                 self._emit(spec.id, spec.active)
+
+    def _tab(self, spec: Tab, rect: rl.Rectangle) -> None:
+        """A box open at the bottom while its page is, else closed by the row's line; outlined under the mouse, or under a
+        dragged picture it would take. Drawn here, as raygui's own tabs hold one line of text and no picture."""
+        with self._clipped(rect) as draw_it:
+            if not draw_it:
+                return
+            theme, mouse = self.theme, rl.get_mouse_position()
+            left, right, top, bottom = rect.x, rect.x + rect.width, rect.y, rect.y + rect.height
+            if spec.active:
+                rl.draw_rectangle_rec(rect, theme.panel)
+            edge = theme.ink if spec.active else theme.muted
+            for start, end in (((left, bottom), (left, top)), ((left, top), (right, top)), ((right, top), (right, bottom))):
+                rl.draw_line_ex(start, end, 1.0, edge)
+            if not spec.active:
+                rl.draw_line_ex((left, bottom), (right, bottom), 1.0, theme.ink)
+            if spec.marked:
+                rl.draw_rectangle_rec(rl.Rectangle(left, top, rect.width, 4), theme.accent)
+            self._tab_content(spec, rect)
+            over = _contains(rect, mouse) and (self.clip is None or self.clip.contains(mouse.x, mouse.y))
+            if over and self.dragged is not None and spec.drop:
+                rl.draw_rectangle_lines_ex(rect, 2, theme.ink)
+            if rl.gui_is_locked():
+                return
+            if over or (self.state.show_focus and self.state.focused == spec.id):
+                rl.draw_rectangle_lines_ex(rect, 2, theme.ink)
+            if not over:
+                return
+            if spec.tooltip is not None:
+                self.tooltip = spec.tooltip
+            if rl.is_mouse_button_pressed(LEFT):
+                self._emit(spec.id, True)
+
+    def _tab_content(self, spec: Tab, rect: rl.Rectangle) -> None:
+        """A tab's picture and its one or two lines, cut short to the width."""
+        theme, size = self.theme, self._size(spec)
+        x, room = rect.x + PAD, rect.width - 2 * PAD
+        if spec.picture is not None:
+            texture, (width, height) = spec.picture, spec.picture_size
+            source = rl.Rectangle(0, 0, texture.width, -texture.height if spec.flipped else texture.height)
+            place = rl.Rectangle(x, rect.y + (rect.height - height) / 2, width, height)
+            rl.draw_texture_pro(texture, source, place, rl.Vector2(0, 0), 0.0, rl.WHITE)
+            x, room = x + width + GAP, room - width - GAP
+        two = bool(spec.note or spec.detail)
+        line = size + 4
+        y = rect.y + (rect.height - line * (2 if two else 1)) / 2 + 2
+        theme.draw_text(shortened(spec.text, room, size, theme.text_width), x, y, size, theme.muted if spec.muted else theme.ink)
+        if two:
+            taken = theme.text_width(spec.detail, size)
+            note = shortened(spec.note, max(room - taken - GAP, 0.0), size, theme.text_width) if spec.note else ""
+            theme.draw_text(note, x, y + line, size, theme.muted)
+            theme.draw_text(spec.detail, x + room - taken, y + line, size, self._tone(spec.tone))
 
     def _check_box(self, spec: CheckBox, rect: rl.Rectangle) -> None:
         with self._clipped(rect) as draw_it:

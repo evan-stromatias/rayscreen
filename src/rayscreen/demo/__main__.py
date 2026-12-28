@@ -44,6 +44,7 @@ SCENES = (
     "gallery",
     "drag",
     "drag-held",
+    "tabs",
     "chat",
     "keyboard",
     "keyboard-large",

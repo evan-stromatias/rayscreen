@@ -37,6 +37,7 @@ from rayscreen.specs import (
     Scroll,
     Slider,
     Split,
+    Tab,
     Table,
     TextBox,
     Toggle,
@@ -44,7 +45,7 @@ from rayscreen.specs import (
 )
 
 type Direction = Literal["up", "down", "left", "right"]
-type Focusable = Button | Toggle | CheckBox | Dropdown | Slider | TextBox | Picture
+type Focusable = Button | Toggle | Tab | CheckBox | Dropdown | Slider | TextBox | Picture
 type ScrollOffset = Callable[[str], float]  # a scroll's offset by its id (`UiState.scroll_offset`)
 type Axis = Literal["row", "column", "free", "none"]  # which moves a container takes: see `step`
 ACROSS_WEIGHT = 2.0  # a step off to the side counts double: the widget straight that way wins
@@ -125,6 +126,7 @@ def focusables(root: Node, offset: ScrollOffset = lambda _: 0.0) -> list[Placed]
 
     def visit(node: Node, oy: float, scroll: Scroll | None, path: tuple[int, ...], axes: tuple[Axis, ...]) -> None:
         if (isinstance(node, (Button, Toggle, CheckBox, Dropdown, Slider, TextBox)) and node.enabled) or (
+                isinstance(node, Tab)) or (
                 isinstance(node, Picture) and (node.clickable or node.menu is not None)):
             x, y, width, height = node.rect
             found.append(Placed(node, Rect(x, y + oy, width, height), scroll, path, axes))
