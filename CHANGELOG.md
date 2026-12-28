@@ -1,3 +1,13 @@
+2026-12-28, 0.49.0:
+  - tabs with a picture, a second line and drops
+  - Add `Tab`: a row of them shares the width, and the `active` one is joined to the page below; a click emits an event and the app opens the page
+  - A tab can have a muted `note` and a `detail` in a tone on a second line, and a `picture` at its left; text that does not fit is cut short with "…"
+  - `marked` puts a bar in the theme's accent along a tab's top, and `muted` greys its text
+  - With `drop`, a dragged picture can be let go on a tab, and the drag's `Drop` names the tab as its target
+  - Tabs take the keys' and the pad's focus, and grow with the `text_scale`
+  - Add `layout.shortened`, which cuts a text at its end to fit a width
+  - New `tabs` demo scene, and a section on tabs in the README
+
 2026-12-26, 0.48.1:
   - a follow scroll keeps following when its content shrinks
   - fix: `Scroll(follow=True)` at the bottom stays there when its content gets shorter, instead of taking raygui's clamped offset for the user scrolling up
